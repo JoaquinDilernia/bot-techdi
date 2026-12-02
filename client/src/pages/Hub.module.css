@@ -1,0 +1,69 @@
+.wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  background: radial-gradient(1200px 600px at 10% -10%, #e7f1f1 0%, transparent 60%), var(--color-bg);
+}
+
+.inner {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.head { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.brand {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.title { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: var(--color-text); margin: 0; }
+.sub { font-size: var(--font-size-lg); color: var(--color-text-muted); margin: 0; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  min-height: 150px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: var(--tono);
+}
+.card:hover { transform: translateY(-2px); border-color: var(--tono); box-shadow: var(--shadow-lg); }
+
+.cardTitle { font-size: 20px; font-weight: 750; color: var(--color-text); }
+.cardDesc { font-size: var(--font-size-md); color: var(--color-text-muted); line-height: 1.45; flex: 1; }
+.cardGo { font-size: var(--font-size-sm); font-weight: 700; color: var(--tono); }
+
+.logout {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-faint);
+  text-decoration: underline;
+}

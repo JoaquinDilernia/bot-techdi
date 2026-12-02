@@ -25,7 +25,7 @@ router.get('/:id', async (req, res) => {
 });
 
 router.post('/', requireAtLeastAtencionCliente, async (req, res) => {
-  const { nombre, empresa, descripcion, estado, contactos } = req.body;
+  const { nombre, empresa, descripcion, estado, contactos, links, color } = req.body;
   if (!nombre?.trim() || !empresa?.trim()) return res.status(400).json({ error: 'nombre y empresa son requeridos' });
   try {
     const project = await createProject({
@@ -34,7 +34,9 @@ router.post('/', requireAtLeastAtencionCliente, async (req, res) => {
       descripcion: descripcion ?? '',
       estado: estado || 'activo',
       contactos: contactos ?? [],
-    });
+      links: links ?? [],
+      color: color ?? '',
+    }, req.agent);
     res.status(201).json({ project });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -43,7 +45,7 @@ router.post('/', requireAtLeastAtencionCliente, async (req, res) => {
 
 router.put('/:id', requireAtLeastAtencionCliente, async (req, res) => {
   try {
-    const project = await updateProject(req.params.id, req.body);
+    const project = await updateProject(req.params.id, req.body, req.agent);
     res.json({ project });
   } catch (err) {
     res.status(500).json({ error: err.message });

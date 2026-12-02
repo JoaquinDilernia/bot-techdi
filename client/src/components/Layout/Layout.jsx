@@ -29,6 +29,7 @@ function PageLoader() {
 // título y se pueden colapsar.
 const NAV_GROUPS = [
   { id: 'main', items: [
+    { to: '/hub',           label: 'Inicio',          icon: IconHome,       minRole: 'atencion_cliente' },
     { to: '/dashboard',     label: 'Dashboard',       icon: IconDashboard,  minRole: 'atencion_cliente' },
     { to: '/conversations', label: 'Conversaciones',  icon: IconChat },
     { to: '/stats',         label: 'Estadísticas',    icon: IconChart,      minRole: 'atencion_cliente' },
@@ -39,8 +40,7 @@ const NAV_GROUPS = [
     { to: '/prospects',     label: 'Prospección',     icon: IconTarget,     minRole: 'atencion_cliente' },
     { to: '/templates',     label: 'Plantillas',      icon: IconTemplate,   minRole: 'atencion_cliente' },
   ] },
-  { id: 'equipo', label: 'Equipo', items: [
-    { to: '/proyectos',     label: 'Proyectos',       icon: IconFolder },
+  { id: 'equipo', label: 'Soporte', items: [
     { to: '/tickets',       label: 'Tickets',         icon: IconTicket },
   ] },
   { id: 'config', label: 'Configuración', items: [
@@ -51,7 +51,6 @@ const NAV_GROUPS = [
     { to: '/simulator',     label: 'Simulador',       icon: IconFlask,      minRole: 'atencion_cliente' },
     { to: '/config',        label: 'Configuración',   icon: IconSettings,   minRole: 'atencion_cliente' },
     { to: '/costs',         label: 'Costos',          icon: IconDollar,     minRole: 'admin' },
-    { to: '/users',         label: 'Usuarios',        icon: IconUsers,      minRole: 'admin' },
   ] },
 ];
 
@@ -193,6 +192,14 @@ export default function Layout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+function IconHome({ className }) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" />
+    </svg>
   );
 }
 

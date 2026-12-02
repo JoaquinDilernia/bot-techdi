@@ -29,6 +29,7 @@ import prospectRoutes from './routes/prospect.routes.js';
 import { runDailySearch, sendTick } from './services/prospect.service.js';
 import { seedAgentsIfNeeded } from './services/auth.service.js';
 import { seedAreasIfNeeded } from './services/area.service.js';
+import orgRoutes from './routes/org.routes.js';
 import { requireAuth, requireAtLeastAtencionCliente } from './middleware/requireAuth.js';
 import { closeIdleBotConversations } from './services/botAutoClose.js';
 
@@ -129,6 +130,8 @@ app.use('/api/projects',      requireAuth, projectRoutes);
 // Sin restricción de rol adicional — cualquier agente autenticado puede ver,
 // crear y comentar tickets (ver Global Constraints del plan).
 app.use('/api/tickets',       requireAuth, ticketRoutes);
+// Organización interna de TechDI (tareas, reuniones, historial).
+app.use('/api/org',           requireAuth, requireAtLeastAtencionCliente, orgRoutes);
 app.use('/api/campaigns',     requireAuth, requireAtLeastAtencionCliente, campaignRoutes);
 app.use('/api/prospects',     requireAuth, requireAtLeastAtencionCliente, prospectRoutes);
 
