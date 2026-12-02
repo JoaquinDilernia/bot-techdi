@@ -4,9 +4,12 @@
 //   node scripts/staff-clave.mjs admin@techdi.com.ar
 // Para desactivarla: node scripts/staff-clave.mjs admin@techdi.com.ar --desactivar
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import readline from 'readline';
-dotenv.config({ path: '.env' });
-const { getDb } = await import('../src/services/firebase.service.js');
+dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.env') });
+const { initFirebase, getDb } = await import('../src/services/firebase.service.js');
+initFirebase();
 const { hashClave, normEmail, STAFF_COLLECTION } = await import('../src/services/staff.service.js');
 
 const email = normEmail(process.argv[2]);
