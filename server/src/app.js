@@ -6,6 +6,7 @@ import cron from 'node-cron';
 
 import webhookRoutes from './routes/webhook.routes.js';
 import publicStatsRoutes from './routes/publicStats.routes.js';
+import staffRoutes from './routes/staff.routes.js';
 import { computeResolvedByBotTotals } from './services/publicStats.service.js';
 import knowledgeRoutes from './routes/knowledge.routes.js';
 import conversationRoutes from './routes/conversation.routes.js';
@@ -68,6 +69,8 @@ const allowedOrigins = [
 // Público, CORS abierto — se registra antes del cors restrictivo de abajo
 // para que una request a este path nunca pase por el chequeo de origin.
 app.use('/api/public-stats', cors(), publicStatsRoutes);
+// Acceso TechDI a todos los paneles: lo llaman los backends de los clientes (servidor a servidor).
+app.use('/api/staff', express.json(), staffRoutes);
 
 app.use(cors({
   origin: (origin, cb) => {
