@@ -7,6 +7,7 @@ import cron from 'node-cron';
 import webhookRoutes from './routes/webhook.routes.js';
 import publicStatsRoutes from './routes/publicStats.routes.js';
 import staffRoutes from './routes/staff.routes.js';
+import devRoutes from './routes/dev.routes.js';
 import { computeResolvedByBotTotals } from './services/publicStats.service.js';
 import knowledgeRoutes from './routes/knowledge.routes.js';
 import conversationRoutes from './routes/conversation.routes.js';
@@ -72,6 +73,8 @@ const allowedOrigins = [
 app.use('/api/public-stats', cors(), publicStatsRoutes);
 // Acceso TechDI a todos los paneles: lo llaman los backends de los clientes (servidor a servidor).
 app.use('/api/staff', express.json(), staffRoutes);
+// Aviso del workflow de GitHub (pedidos de desarrollo por WhatsApp), con secreto propio.
+app.use('/api/dev', express.json({ limit: '200kb' }), devRoutes);
 
 app.use(cors({
   origin: (origin, cb) => {

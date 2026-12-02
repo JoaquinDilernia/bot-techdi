@@ -23,6 +23,7 @@
     "node-cron": "^4.2.1"
   },
   "devDependencies": {
+    "libsodium-wrappers": "^0.7.16",
     "nodemon": "^3.1.4"
   }
 }

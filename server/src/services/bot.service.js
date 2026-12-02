@@ -21,6 +21,7 @@ import { getDb } from './firebase.service.js';
 import { toWaContactId } from './phone.js';
 import { isWithinBusinessHoursAt, textoHorario } from './businessHours.js';
 import { responderComandoEquipo } from './equipoWhatsapp.js';
+import { responderComandoDev } from './devRequests.js';
 import { registrarLead } from './leadHandoff.js';
 import { transcribeAudio } from './transcription.service.js';
 import {
@@ -156,7 +157,8 @@ async function processIncomingMessageInternal(msg) {
   // tablero de Organización y no pasan por el bot ni quedan como charla.
   if (channel === 'whatsapp' && type === 'text' && text?.trim()) {
     try {
-      const respuesta = await responderComandoEquipo(from, text);
+      // Primero pedidos de desarrollo (solo el dueño), después tareas del equipo.
+      const respuesta = (await responderComandoDev(from, text)) ?? (await responderComandoEquipo(from, text));
       if (respuesta) {
         await sendWhatsAppMessage(from, respuesta);
         return;
