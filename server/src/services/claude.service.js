@@ -1,4 +1,5 @@
 import https from 'https';
+import { historyToMessages, AGENT_PREFIX } from './historyMessages.js';
 import { getDb } from './firebase.service.js';
 
 const MODEL = 'claude-sonnet-5';
@@ -14,6 +15,22 @@ function extractText(response) {
     .map(block => block.text)
     .join('')
     .trim();
+}
+
+// Sonnet 5 piensa por defecto y ese razonamiento cuenta dentro de max_tokens:
+// con 1024 una consulta larga podía quedarse sin texto (incidente LINEA126
+// 2026-11-27). Una respuesta vacía nunca se manda en silencio.
+export const BOT_REPLY_MAX_TOKENS = 8000;
+
+export function extractReply(response) {
+  const text = extractText(response);
+  if (!text) {
+    const err = new Error(`Claude respondió sin texto (stop_reason=${response.stop_reason ?? '?'}, output_tokens=${response.usage?.output_tokens ?? '?'})`);
+    err.emptyReply = true;
+    throw err;
+  }
+  if (response.stop_reason === 'max_tokens') console.warn(`[claude] Respuesta cortada por max_tokens (${response.usage?.output_tokens} tokens)`);
+  return text;
 }
 
 function logUsage(usage, type) {
@@ -63,6 +80,22 @@ Ejemplo correcto:
 IMPORTANTE — CIERRE: Si la consulta está completamente resuelta y el cliente se despidió, empezá tu respuesta con [CERRAR].
 Ejemplo: "[CERRAR] ¡Con mucho gusto! Si necesitás algo más, escribinos cuando quieras."
 Usá [CERRAR] solo cuando estés seguro de que la conversación terminó.`;
+}
+
+// Gente que escribe por su cuenta y todavía no es cliente: el bot responde lo
+// que pregunta, hace un relevamiento corto y la pasa al equipo comercial con
+// todo listo (la ficha queda en las notas y como tarea en el tablero).
+function buildLeadInstructions(areas = []) {
+  const leads = areas.find(a => a.id === 'leads');
+  if (!leads) return '';
+  return `
+
+IMPORTANTE — CLIENTES NUEVOS: Cuando escribe alguien que todavía no es cliente (no figura un proyecto en su PERFIL) y le interesa algún servicio, pregunta precios o quiere saber qué hacemos:
+1. Primero respondé lo que preguntó, con la información de la empresa. Si pregunta precio, explicá en una línea que depende de su operación y que se ve en una demo corta sin costo, sin dar números.
+2. Después hacé un relevamiento corto, UNA pregunta por mensaje y salteando lo que ya contó: a qué se dedica el negocio (nombre y rubro); qué le gustaría resolver; cómo atiende o trabaja hoy (canales, volumen aproximado); con quién hablás (nombre); qué día y horario le queda bien para una demo de 15 minutos.
+3. Derivá con [ESCALAR_LEADS] cuando ya sepas al menos el negocio y qué necesita, o antes si pide hablar con una persona, se impacienta o no quiere contestar. En ese mensaje poné solo una frase corta de agradecimiento (sin decir que lo pasás con alguien ni despedirte): el sistema le avisa enseguida quién del equipo lo va a contactar.
+4. Si responde con algo cortito ("ok", "dale", "a"), no lo des por terminado: retomá con la pregunta que falta.
+Si la persona ya es cliente (su PERFIL dice de qué proyecto es) y tiene un problema, eso es soporte, no un lead.`;
 }
 
 function buildTicketInstructions() {
@@ -139,7 +172,7 @@ export async function generateConversationSummary(messages) {
 
   const response = await callAnthropicAPI({
     model: MODEL,
-    max_tokens: 350,
+    max_tokens: 2000,
     system: 'Generás resúmenes breves de conversaciones de atención al cliente en español rioplatense. Respondés SOLO con el resumen, sin encabezados ni listas.',
     messages: [{
       role: 'user',
@@ -150,6 +183,28 @@ export async function generateConversationSummary(messages) {
   return extractText(response).trim();
 }
 
+// Pedido del equipo por WhatsApp ("tarea: …") → campos de una tarea del tablero.
+export async function extraerTarea(texto, { hoy, proyectos = [], equipo = [], autor }) {
+  const response = await callAnthropicAPI({
+    model: MODEL,
+    max_tokens: 2000,
+    system: 'Convertís pedidos internos del equipo de TechDI en tareas. Respondés SOLO con un objeto JSON, sin texto alrededor.',
+    messages: [{
+      role: 'user',
+      content: `Hoy es ${hoy} (Argentina). Lo escribe ${autor}.
+Proyectos: ${proyectos.join(', ') || 'ninguno'}.
+Equipo: ${equipo.join(', ')}.
+
+Pedido: """${texto}"""
+
+Devolvé {"titulo": "<qué hay que hacer, corto y claro, empezando con un verbo>", "proyecto": "<nombre exacto de la lista o null>", "responsable": "<nombre de la lista si dice quién lo hace (\"yo\" = ${autor}), o null>", "prioridad": "normal|alta|urgente", "vence": "<AAAA-MM-DD si dice para cuándo, o null>"}.`,
+    }],
+  });
+  logUsage(response.usage, 'tarea_whatsapp');
+  const t = extractText(response);
+  return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+}
+
 export async function generateBotResponse(userMessage, conversationHistory, context = {}) {
   const { knowledgeBase = '', customerContext = null, availableLabels = [], botConfig = {}, imageData = null, areas = [] } = context;
 
@@ -158,13 +213,13 @@ export async function generateBotResponse(userMessage, conversationHistory, cont
 
   const response = await callAnthropicAPI({
     model: MODEL,
-    max_tokens: 1024,
+    max_tokens: BOT_REPLY_MAX_TOKENS,
     system: systemContent,
     messages,
   });
 
   logUsage(response.usage, 'bot_reply');
-  return extractText(response);
+  return extractReply(response);
 }
 
 function buildSystemPrompt(botConfig = {}, knowledgeBase, customerContext, availableLabels = [], areas = []) {
@@ -178,8 +233,18 @@ Si no sabés algo, lo decís honestamente y ofrecés derivar a la persona correc
 Nunca inventás información sobre servicios, precios, plazos, procesos o links — solo usás los datos que te den. Si algo no está en la información que tenés, lo decís honestamente en vez de inventar o suponer.`;
 
   let prompt = `Sos el asistente virtual de ${businessName}. Tu nombre es ${botName}.\n${personality}`;
+  prompt += `
+
+FORMATO: Escribís para WhatsApp. Para negrita usá UN solo asterisco (*así*), nunca dos, y nada de títulos con #.`;
   prompt += buildEscalationInstructions(areas);
   prompt += buildTicketInstructions();
+  prompt += buildLeadInstructions(areas);
+  prompt += `
+
+IMPORTANTE — MENSAJES DEL EQUIPO: Los mensajes que empiezan con "${AGENT_PREFIX}" los escribió alguien del equipo, no vos. Tomá lo que dicen como hecho (si dicen que ya resolvieron algo o que coordinaron una reunión, es así). Si el cliente solo agradece o confirma algo que el equipo ya resolvió, no vuelvas a derivar: respondé corto y cerrá con [CERRAR]. Nunca repitas ese prefijo en tu respuesta.`;
+  prompt += `
+
+AUDIOS: Los mensajes que empiezan con "[Audio transcripto]" son audios del cliente pasados a texto: respondé al contenido normalmente, como si lo hubiera escrito.`;
   if (knowledgeBase) {
     prompt += `\n\n--- INFORMACIÓN DE LA EMPRESA ---\n${knowledgeBase}`;
     prompt += `\n\nIMPORTANTE — USO DE ESTA INFORMACIÓN: Es TU ÚNICA fuente de verdad sobre servicios, precios, procesos y políticas. Antes de responder CUALQUIER consulta, revisá esta sección completa primero. Si algo aplica, compartilo directamente aunque el cliente no lo pida explícitamente. Si la consulta no está cubierta acá, NUNCA inventes ni supongas una respuesta — decí que no tenés esa info y ofrecé derivar a alguien del equipo.`;
@@ -205,14 +270,7 @@ Podés combinar varias etiquetas si aplica.`;
 }
 
 function buildMessages(conversationHistory, newMessage, imageData = null) {
-  const messages = [];
-  if (conversationHistory?.length) {
-    const recent = conversationHistory.slice(-10);
-    for (const msg of recent) {
-      const role = msg.role === 'user' ? 'user' : 'assistant';
-      messages.push({ role, content: msg.content });
-    }
-  }
+  const messages = historyToMessages(conversationHistory ?? []);
   if (imageData) {
     messages.push({
       role: 'user',
@@ -295,7 +353,7 @@ export async function summarizeProspectOnboarding(messages, { negocio, offer }) 
     .join('\n');
   const response = await callAnthropicAPI({
     model: MODEL,
-    max_tokens: 500,
+    max_tokens: 2000,
     system: 'Preparás fichas cortas para el equipo comercial de TechDI en español rioplatense. Respondés SOLO con la ficha, en líneas que empiezan con "- ", sin encabezados ni markdown.',
     messages: [{
       role: 'user',

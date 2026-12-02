@@ -13,7 +13,7 @@ import { getActiveAreas } from './area.service.js';
 import { getOrCreateCustomer, updateCustomer } from './customer.service.js';
 import { getAllTemplates } from './template.service.js';
 import { toWaContactId, isArgentineMobile } from './phone.js';
-import { isWithinBusinessHoursAt } from './businessHours.js';
+import { isWithinBusinessHoursAt, textoHorario } from './businessHours.js';
 import { arMidnight } from './statsAggregate.js';
 import { GROUPS, RUBROS, PROVINCES, WEB_OFFER, getRubro, getZone, hasOwnWebsite } from '../data/prospectCatalog.js';
 
@@ -699,6 +699,7 @@ export async function finishProspectOnboarding(contactId, owner = null) {
     updateCustomer(contactId, { agentNotes: [notes, customer.agentNotes].filter(Boolean).join('\n\n') }),
   ]);
   console.log(`[prospect] Onboarding de ${contactId} terminado, ficha guardada en las notas`);
+  return summary;
 }
 
 /** Área a la que va un prospecto al terminar el onboarding si no se puede
@@ -728,11 +729,12 @@ export async function pickProspectOwner(areas = []) {
 /** Aviso al negocio de que lo atiende una persona del equipo comercial (en
     lugar del mensaje genérico de derivación del bot). */
 export function prospectHandoffText(botConfig = {}, ownerName = null) {
+  const horario = textoHorario(botConfig);
   const who = ownerName ? `${ownerName}, del equipo comercial de TechDI, que ya tiene` : 'Agustín y Sofía, del equipo comercial de TechDI, que ya tienen';
   const intro = `¡Gracias por contarme! 🙌 Te paso con ${who} todo lo que hablamos.`;
   return isWithinBusinessHoursAt(new Date(), botConfig)
     ? `${intro} En un ratito te escriben por acá.`
-    : `${intro} Ahora estamos fuera de horario, pero apenas retomemos (lunes a viernes de ${botConfig.businessHoursStart ?? 9} a ${botConfig.businessHoursEnd ?? 18} hs) te escriben por acá.`;
+    : `${intro} Ahora estamos fuera de horario, pero apenas retomemos (${horario}) te escriben por acá.`;
 }
 
 // ─────────────────────────── Panel ─────────────────────────────────────────

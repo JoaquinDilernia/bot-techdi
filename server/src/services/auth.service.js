@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { createHash } from 'crypto';
 import { getDb } from './firebase.service.js';
 import { esStaffEmail, verificarStaff, staffDesdeId } from './techdiStaff.js';
+import { toWaContactId } from './phone.js';
 
 const COLLECTION = 'bot-techdi_agents';
 
@@ -20,6 +21,7 @@ function toPublic(data) {
     name: data.name,
     role: data.role ?? 'operador',
     areaIds: data.areaIds ?? [],
+    telefono: data.telefono ?? '',
   };
 }
 
@@ -80,12 +82,12 @@ export async function validateCredentials(email, password) {
   return toPublic(data);
 }
 
-export async function createUser({ email, name, password, role = 'operador', areaIds = [] }) {
+export async function createUser({ email, name, password, role = 'operador', areaIds = [], telefono = '' }) {
   const db = getDb();
   const id = docId(email);
   const existing = await db.collection(COLLECTION).doc(id).get();
   if (existing.exists) throw new Error('El email ya está registrado');
-  const user = { id, email: email.toLowerCase().trim(), name, role, areaIds, passwordHash: hashPassword(password), createdAt: new Date() };
+  const user = { id, email: email.toLowerCase().trim(), name, role, areaIds, telefono: telefono ? (toWaContactId(telefono) ?? '') : '', passwordHash: hashPassword(password), createdAt: new Date() };
   await db.collection(COLLECTION).doc(id).set(user);
   return toPublic(user);
 }
@@ -101,12 +103,14 @@ export async function deleteUser(id) {
   await db.collection(COLLECTION).doc(docId(id)).delete();
 }
 
-export async function updateUser(id, { name, role, areaIds } = {}) {
+export async function updateUser(id, { name, role, areaIds, telefono } = {}) {
   const db = getDb();
   const update = { updatedAt: new Date() };
   if (name) update.name = name;
   if (role) update.role = role;
   if (areaIds !== undefined) update.areaIds = areaIds;
+  // WhatsApp del equipo: el bot lo reconoce para anotar tareas ("tarea: …").
+  if (telefono !== undefined) update.telefono = telefono ? (toWaContactId(telefono) ?? '') : '';
   await db.collection(COLLECTION).doc(docId(id)).update(update);
   const doc = await db.collection(COLLECTION).doc(docId(id)).get();
   return toPublic(doc.data());

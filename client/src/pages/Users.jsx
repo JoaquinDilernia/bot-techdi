@@ -12,7 +12,7 @@ const ROLES = [
 const ROLE_LABEL = { admin: 'Admin', atencion_cliente: 'Atención al cliente', operador: 'Operador' };
 const ROLE_COLOR = { admin: styles.roleAdmin, atencion_cliente: styles.roleAtencion, operador: styles.roleOperador };
 
-const DEFAULT_FORM = { name: '', email: '', password: '', role: 'operador', areaIds: [] };
+const DEFAULT_FORM = { name: '', email: '', password: '', role: 'operador', areaIds: [], telefono: '' };
 
 export default function Users() {
   const { agent: me } = useAuth();
@@ -45,7 +45,7 @@ export default function Users() {
   }
 
   function openEdit(user) {
-    setForm({ mode: 'edit', data: { id: user.id, name: user.name, email: user.email, role: user.role, areaIds: user.areaIds ?? [], password: '' } });
+    setForm({ mode: 'edit', data: { id: user.id, name: user.name, email: user.email, role: user.role, areaIds: user.areaIds ?? [], telefono: user.telefono ?? '', password: '' } });
     setError('');
   }
 
@@ -60,20 +60,20 @@ export default function Users() {
     setSaving(true);
     setError('');
     try {
-      const { name, email, password, role, areaIds } = form.data;
+      const { name, email, password, role, areaIds, telefono } = form.data;
 
       if (form.mode === 'create') {
         if (!name || !email || !password) throw new Error('Nombre, email y contraseña son requeridos');
         const res = await authFetch(BASE_URL + '/api/auth/users', {
           method: 'POST',
-          body: { name, email, password, role, areaIds },
+          body: { name, email, password, role, areaIds, telefono },
         });
         if (!res.ok) throw new Error((await res.json()).error);
       } else {
         const { id } = form.data;
         const res = await authFetch(BASE_URL + `/api/auth/users/${id}`, {
           method: 'PUT',
-          body: { name, role, areaIds },
+          body: { name, role, areaIds, telefono },
         });
         if (!res.ok) throw new Error((await res.json()).error);
       }
@@ -155,6 +155,17 @@ export default function Users() {
                 <p className={styles.hint}>El usuario puede cambiarla desde su perfil.</p>
               </div>
             )}
+
+            <div className={styles.field}>
+              <label className={styles.label}>WhatsApp (opcional)</label>
+              <input
+                className={styles.input}
+                value={form.data.telefono}
+                onChange={e => setField('telefono', e.target.value)}
+                placeholder="Ej: 11 5555 5555"
+              />
+              <p className={styles.hint}>Desde este número puede escribirle al bot "tarea: …" y queda anotada en el tablero.</p>
+            </div>
 
             <div className={styles.field}>
               <label className={styles.label}>Rol</label>

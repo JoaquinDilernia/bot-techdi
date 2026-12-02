@@ -19,9 +19,12 @@ import { findProjectByPhone } from './project.service.js';
 import { createTicket } from './ticket.service.js';
 import { getDb } from './firebase.service.js';
 import { toWaContactId } from './phone.js';
-import { isWithinBusinessHoursAt } from './businessHours.js';
+import { isWithinBusinessHoursAt, textoHorario } from './businessHours.js';
+import { responderComandoEquipo } from './equipoWhatsapp.js';
+import { registrarLead } from './leadHandoff.js';
+import { transcribeAudio } from './transcription.service.js';
 import {
-  getProspectOnboarding, finishProspectOnboarding, prospectHandoffText, pickProspectOwner, PROSPECT_LEADS_AREA_ID,
+  getProspectOnboarding, prospectHandoffText, pickProspectOwner, PROSPECT_LEADS_AREA_ID,
 } from './prospect.service.js';
 
 const URGENCY_KEYWORDS = [
@@ -36,9 +39,7 @@ export function isWithinBusinessHours(botConfig = {}) {
 
 function buildEscalationMessage(areaName, botConfig = {}) {
   const within = isWithinBusinessHours(botConfig);
-  const startH = botConfig.businessHoursStart ?? 9;
-  const endH   = botConfig.businessHoursEnd   ?? 18;
-  const hoursStr = `${startH}:00 a ${endH}:00hs, lunes a viernes`;
+  const hoursStr = textoHorario(botConfig);
   const label = areaName ? `*${areaName}*` : 'nuestro equipo';
 
   if (within) {
@@ -148,7 +149,24 @@ function resolveReplyTo(history, replyToWaMsgId) {
 }
 
 async function processIncomingMessageInternal(msg) {
-  const { channel, from, text, type, mediaId, mediaUrl, contactName, messageId, replyToWaMsgId } = msg;
+  const { channel, from, type, mediaId, mediaUrl, contactName, messageId, replyToWaMsgId } = msg;
+  let { text } = msg; // un audio transcripto pasa a ser el texto del mensaje
+
+  // Equipo de TechDI: "tarea: …" o "mis pendientes" desde su WhatsApp van al
+  // tablero de Organización y no pasan por el bot ni quedan como charla.
+  if (channel === 'whatsapp' && type === 'text' && text?.trim()) {
+    try {
+      const respuesta = await responderComandoEquipo(from, text);
+      if (respuesta) {
+        await sendWhatsAppMessage(from, respuesta);
+        return;
+      }
+    } catch (err) {
+      console.error('[equipo] Error con el comando de', from, err.message);
+      await sendWhatsAppMessage(from, 'No pude anotar eso en el tablero 😕 Probá de nuevo en un rato o cargalo desde el panel.').catch(() => {});
+      return;
+    }
+  }
   // Datos del adjunto que se guardan junto al mensaje para que el panel pueda
   // mostrarlo (nombre del archivo, tipo, y la URL de CDN si vino de Instagram).
   const mediaFields = {
@@ -224,7 +242,24 @@ async function processIncomingMessageInternal(msg) {
   }
 
   // --- Non-text type handling ---
-  if (type === 'audio') {
+  // Audio: se transcribe (Whisper) y sigue como si fuera texto. Solo si falla
+  // se cae al aviso de "no puedo escucharlo".
+  let audioSaved = false;
+  if (type === 'audio' && mediaId) {
+    try {
+      const media = await downloadMediaAsBase64(mediaId);
+      const transcript = String(await transcribeAudio(Buffer.from(media.base64, 'base64'), media.mimeType) ?? '').trim();
+      if (transcript) {
+        await appendMessage(from, { role: 'user', content: '[Audio recibido]', transcript, mediaType: 'audio', ...mediaFields, contactName, messageId, ...(replyTo && { replyTo }) });
+        text = `[Audio transcripto] ${transcript}`;
+        audioSaved = true;
+        console.log(`[bot] Audio de ${from} transcripto (${transcript.length} chars)`);
+      }
+    } catch (err) {
+      console.error('[bot] No se pudo transcribir el audio:', err.response?.data ?? err.message);
+    }
+  }
+  if (type === 'audio' && !audioSaved) {
     const prevAudios = history.filter(m => m.role === 'user' && m.mediaType === 'audio').length;
     const audioUserMsg = '[Audio recibido]';
     await appendMessage(from, { role: 'user', content: audioUserMsg, mediaType: 'audio', ...mediaFields, contactName, messageId, ...(replyTo && { replyTo }) });
@@ -275,7 +310,7 @@ async function processIncomingMessageInternal(msg) {
     }
     const userContent = text?.trim() ? `[Imagen] ${text}` : '[Imagen recibida]';
     await appendMessage(from, { role: 'user', content: userContent, mediaType: 'image', ...mediaFields, contactName, messageId, ...(replyTo && { replyTo }) });
-  } else {
+  } else if (!audioSaved) {
     if (!text?.trim()) return;
     const isMediaWithCaption = type === 'video' || type === 'sticker';
     await appendMessage(from, {
@@ -300,7 +335,13 @@ async function processIncomingMessageInternal(msg) {
       return null;
     })
     : null;
-  const customerContext = [buildCustomerContext(customer), onboarding?.instructions].filter(Boolean).join('\n\n');
+  // Si el número es de un contacto de un proyecto, es cliente (soporte), no un lead.
+  const proyectoCliente = await findProjectByPhone(from).catch(() => null);
+  const customerContext = [
+    buildCustomerContext(customer),
+    proyectoCliente ? `Es cliente de TechDI: proyecto ${proyectoCliente.nombre} (${proyectoCliente.empresa}).` : null,
+    onboarding?.instructions,
+  ].filter(Boolean).join('\n\n');
 
   console.log(`[bot] Llamando a Claude para ${from}`);
   let botReply;
@@ -315,7 +356,9 @@ async function processIncomingMessageInternal(msg) {
     });
   } catch (err) {
     console.error(`[bot] Claude falló definitivamente para ${from} tras reintentos:`, err.message);
-    const fallbackMsg = 'Estamos con un poquito de demora en este momento, ¡ya te contestamos! 🙏';
+    const fallbackMsg = err.emptyReply
+      ? 'Perdón, no pude armar bien la respuesta 🙏 ¿Me lo escribís de nuevo con un poco más de detalle?'
+      : 'Estamos con un poquito de demora en este momento, ¡ya te contestamos! 🙏';
     await appendMessage(from, { role: 'assistant', content: fallbackMsg });
     await setUrgentFlag(from, true).catch(() => {});
     if (channel === 'whatsapp') await sendWhatsAppMessage(from, fallbackMsg).catch(() => {});
@@ -410,8 +453,10 @@ async function processIncomingMessageInternal(msg) {
   }
 
   if (shouldEscalate) {
-    // Prospecto: va a Agustín o a Sofía, mitad y mitad (si no, a Preventa / Leads).
-    const owner = onboarding
+    // Lead (prospecto que respondió o alguien nuevo que escribió solo): va a
+    // Agustín o a Sofía, mitad y mitad (si no, a Preventa / Leads).
+    const esLead = !!onboarding || assignTo === PROSPECT_LEADS_AREA_ID;
+    const owner = esLead
       ? await pickProspectOwner(areas).catch(err => {
         console.error('[bot] Error eligiendo a quién va el prospecto:', err.message);
         return null;
@@ -426,7 +471,7 @@ async function processIncomingMessageInternal(msg) {
     console.log(`[bot] Escalando ${from} → área: ${target ?? 'sin asignar'}`);
 
     const areaName = areas.find(a => a.id === target)?.name ?? null;
-    const escalationMsg = onboarding ? prospectHandoffText(botConfig, owner?.name) : buildEscalationMessage(areaName, botConfig);
+    const escalationMsg = esLead ? prospectHandoffText(botConfig, owner?.name) : buildEscalationMessage(areaName, botConfig);
     try {
       await appendMessage(from, { role: 'assistant', content: escalationMsg });
       if (channel === 'whatsapp') await sendWhatsAppMessage(from, escalationMsg);
@@ -436,9 +481,10 @@ async function processIncomingMessageInternal(msg) {
     }
     // Ficha del onboarding en las notas del contacto (después del aviso, así
     // el resumen incluye toda la charla y el negocio no espera).
-    if (onboarding) {
-      await finishProspectOnboarding(from, owner).catch(err =>
-        console.error('[bot] Error cerrando el onboarding de prospecto:', err.message));
+    // Ficha en las notas + tarea en el tablero para quien le toca.
+    if (esLead) {
+      await registrarLead({ contactId: from, contactName, channel, owner, onboarding: !!onboarding }).catch(err =>
+        console.error('[bot] Error registrando el lead:', err.message));
     }
   } else if (shouldClose) {
     await updateConversationStatus(from, 'resolved');
