@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEspacio } from './EspacioContext';
 import ProyectoEditor from './ProyectoEditor';
 import Tablero from './Tablero';
+import ConsumoIa from './ConsumoIa';
 import { ESTADOS_PROY } from './Proyectos';
 import { aMs, hace, colorProyecto, describirCambio } from '../../lib/org';
 import s from './Espacio.module.css';
@@ -12,7 +13,7 @@ import s from './Espacio.module.css';
 export default function ProyectoDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { proyectos, tickets, equipo, cargando, pedir, tareas } = useEspacio();
+  const { proyectos, tickets, equipo, cargando, pedir, tareas, consumo } = useEspacio();
   const [editando, setEditando] = useState(false);
   const [actividad, setActividad] = useState([]);
   const p = proyectos.find((x) => x.id === id);
@@ -37,6 +38,8 @@ export default function ProyectoDetalle() {
       </header>
 
       {p.descripcion && <p className={s.detDesc}>{p.descripcion}</p>}
+
+      {consumo[p.id] && <ConsumoIa c={consumo[p.id]} />}
 
       <div className={s.detGrid}>
         <section className={s.caja}>

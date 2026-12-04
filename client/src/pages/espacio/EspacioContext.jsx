@@ -19,11 +19,19 @@ export function EspacioProvider({ children }) {
   const [proyectos, setProyectos] = useState([]);
   const [tareas, setTareas] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [consumo, setConsumo] = useState({});   // projectId → resumen de gasto de IA
+  const [bots, setBots] = useState([]);         // bots con usage_logs (para vincular)
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const vivo = useRef(true);
 
   const recargar = useCallback(async () => {
+    // Aparte: la primera vez tarda unos segundos y no tiene que frenar el resto.
+    pedir('/api/projects/consumo-ia').then((c) => {
+      if (!vivo.current) return;
+      setConsumo(c.porProyecto ?? {});
+      setBots(c.bots ?? []);
+    }).catch(() => {});
     try {
       const [e, p, t, k] = await Promise.all([
         pedir('/api/org/equipo'), pedir('/api/projects'), pedir('/api/org/tareas'),
@@ -78,7 +86,7 @@ export function EspacioProvider({ children }) {
     return project;
   }
 
-  const valor = { equipo, proyectos, tareas, tickets, cargando, error, recargar, crearTarea, editarTarea, guardarProyecto, pedir };
+  const valor = { equipo, proyectos, tareas, tickets, consumo, bots, cargando, error, recargar, crearTarea, editarTarea, guardarProyecto, pedir };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 

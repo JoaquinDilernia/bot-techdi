@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useEspacio } from './EspacioContext';
 import ProyectoEditor from './ProyectoEditor';
 import { Vacio } from './ui';
+import { usd } from './ConsumoIa';
 import { colorProyecto, resumenProyecto } from '../../lib/org';
 import s from './Espacio.module.css';
 
@@ -11,7 +12,7 @@ const ESTADOS_PROY = { activo: 'Activo', desarrollo: 'En desarrollo', pausado: '
 // Todos los clientes de TechDI, cada uno con sus accesos directos (panel, web…)
 // y cuánto trabajo abierto tiene.
 export default function Proyectos() {
-  const { proyectos, tareas, tickets, cargando } = useEspacio();
+  const { proyectos, tareas, tickets, cargando, consumo } = useEspacio();
   const navigate = useNavigate();
   const [editando, setEditando] = useState(null);
   const [verTodos, setVerTodos] = useState(false);
@@ -41,6 +42,7 @@ export default function Proyectos() {
       <div className={s.proyGrid}>
         {lista.map((p) => {
           const r = resumenProyecto(p.id, tareas, tickets);
+          const c = consumo[p.id];
           return (
             <article key={p.id} className={s.proyCard} style={{ '--c': colorProyecto(p) }} onClick={() => navigate(`/proyectos/${p.id}`)}>
               <div className={s.proyBanda}>
@@ -55,6 +57,7 @@ export default function Proyectos() {
                   {r.urgentes > 0 && <span className={s.numRojo}><b>{r.urgentes}</b> {r.urgentes === 1 ? 'urgente' : 'urgentes'}</span>}
                   {r.vencidas > 0 && <span className={s.numRojo}><b>{r.vencidas}</b> {r.vencidas === 1 ? 'vencida' : 'vencidas'}</span>}
                   {r.tickets > 0 && <span><b>{r.tickets}</b> {r.tickets === 1 ? 'ticket' : 'tickets'}</span>}
+                  {c && <span className={c.disparado ? s.numRojo : undefined} title={c.disparado ? 'El gasto de IA de hoy se disparó' : 'Gasto de IA en el mes'}>IA <b>{usd(c.mes)}</b>{c.disparado ? ' ⚠' : ''}</span>}
                 </div>
                 {(p.links ?? []).length > 0 && (
                   <div className={s.proyLinks} onClick={(e) => e.stopPropagation()}>

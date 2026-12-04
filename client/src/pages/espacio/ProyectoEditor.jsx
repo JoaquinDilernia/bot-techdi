@@ -11,9 +11,9 @@ const ESTADOS = [['activo', 'Activo'], ['desarrollo', 'En desarrollo'], ['pausad
 // Alta / edición de un proyecto: datos, color, accesos (links) y contactos de
 // WhatsApp (el bot los usa para abrir tickets con el proyecto correcto).
 export default function ProyectoEditor({ proyecto, onClose, onGuardado }) {
-  const { guardarProyecto } = useEspacio();
+  const { guardarProyecto, bots } = useEspacio();
   const [p, setP] = useState(() => ({
-    nombre: '', empresa: '', descripcion: '', estado: 'activo', color: COLORES_PROYECTO[0],
+    nombre: '', empresa: '', descripcion: '', estado: 'activo', color: COLORES_PROYECTO[0], botId: '',
     ...proyecto,
     links: proyecto.links?.length ? proyecto.links.map((l) => ({ ...l })) : [{ label: 'Panel', url: '' }],
     contactos: proyecto.contactos?.length ? proyecto.contactos.map((c) => ({ ...c })) : [{ ...VACIO_CONTACTO }],
@@ -73,6 +73,14 @@ export default function ProyectoEditor({ proyecto, onClose, onGuardado }) {
               ))}
             </div>
           </div>
+        </div>
+
+        <div className={s.fld}>
+          <span className={s.label}>Bot (para ver el gasto de IA)</span>
+          <select value={p.botId ?? ''} onChange={(e) => set('botId', e.target.value)}>
+            <option value="">Sin bot</option>
+            {[...new Set([...(bots ?? []), ...(p.botId ? [p.botId] : [])])].map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
         </div>
 
         <h3 className={s.subTit}>Accesos</h3>
