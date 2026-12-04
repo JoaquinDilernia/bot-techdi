@@ -4,6 +4,9 @@ import { registrar } from './org.service.js';
 
 const quienDe = (agent) => ({ id: agent?.id ?? null, name: agent?.name ?? agent?.email ?? '—' });
 const COLOR = /^#[0-9a-f]{6}$/i;
+// botId = el <id> de la colección bot-<id>_usage_logs (consumo de IA).
+const BOT_ID = /^[a-z0-9-]+$/;
+const normalizarBotId = (v) => (typeof v === 'string' && BOT_ID.test(v) ? v : '');
 
 const COLLECTION = 'bot-techdi_projects';
 
@@ -33,7 +36,7 @@ export async function getProjectById(id) {
   return { id: doc.id, ...doc.data() };
 }
 
-export async function createProject({ nombre, empresa, descripcion = '', estado = 'activo', contactos = [], links = [], color = '' }, agent) {
+export async function createProject({ nombre, empresa, descripcion = '', estado = 'activo', contactos = [], links = [], color = '', botId = '' }, agent) {
   const db = getDb();
   const project = {
     nombre,
@@ -44,6 +47,7 @@ export async function createProject({ nombre, empresa, descripcion = '', estado 
     contactPhones: buildContactPhones(contactos),
     links: normalizarLinks(links),
     color: COLOR.test(color) ? color : '',
+    botId: normalizarBotId(botId),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -52,7 +56,7 @@ export async function createProject({ nombre, empresa, descripcion = '', estado 
   return { id: ref.id, ...project };
 }
 
-export async function updateProject(id, { nombre, empresa, descripcion, estado, contactos, links, color } = {}, agent) {
+export async function updateProject(id, { nombre, empresa, descripcion, estado, contactos, links, color, botId } = {}, agent) {
   const db = getDb();
   const prev = (await db.collection(COLLECTION).doc(id).get()).data() ?? {};
   const update = { updatedAt: new Date() };
@@ -66,8 +70,9 @@ export async function updateProject(id, { nombre, empresa, descripcion, estado, 
   }
   if (links !== undefined) update.links = normalizarLinks(links);
   if (color !== undefined) update.color = COLOR.test(color) ? color : '';
+  if (botId !== undefined) update.botId = normalizarBotId(botId);
   await db.collection(COLLECTION).doc(id).update(update);
-  const NOMBRES = { nombre: 'nombre', empresa: 'empresa', descripcion: 'descripción', estado: 'estado', contactos: 'contactos', links: 'links', color: 'color' };
+  const NOMBRES = { nombre: 'nombre', empresa: 'empresa', descripcion: 'descripción', estado: 'estado', contactos: 'contactos', links: 'links', color: 'color', botId: 'bot' };
   const cambios = Object.keys(NOMBRES).filter((k) => k in update && JSON.stringify(update[k] ?? null) !== JSON.stringify(prev[k] ?? null))
     .map((k) => ({ campo: NOMBRES[k], antes: typeof prev[k] === 'object' ? null : prev[k] ?? null, despues: typeof update[k] === 'object' ? null : update[k] }));
   if (cambios.length) await registrar(db, { tipo: 'proyecto', refId: id, titulo: update.nombre ?? prev.nombre, accion: 'cambió', cambios, proyectoId: id, quien: quienDe(agent) });
