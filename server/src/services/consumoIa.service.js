@@ -15,9 +15,21 @@ const hoyCache = new Map();     // botId → { at, dia, usd }
 const coleccion = (botId) => `bot-${botId}_usage_logs`;
 const BOT_DE_COLECCION = /^bot-([a-z0-9-]+)_usage_logs$/;
 
-export async function listarBots(db) {
-  const cols = await db.listCollections();
-  return cols.map(c => BOT_DE_COLECCION.exec(c.id)?.[1]).filter(Boolean).sort();
+// Casi nunca cambia: se cachea 10 min. Si falla devuelve [] para que el gasto
+// de los proyectos se muestre igual (solo se pierde el selector del editor).
+const BOTS_MS = 10 * 60 * 1000;
+let botsCache = null; // { at, bots }
+export async function listarBots(db, now = new Date()) {
+  if (botsCache && now.getTime() - botsCache.at < BOTS_MS) return botsCache.bots;
+  try {
+    const cols = await db.listCollections();
+    const bots = cols.map(c => BOT_DE_COLECCION.exec(c.id)?.[1]).filter(Boolean).sort();
+    botsCache = { at: now.getTime(), bots };
+    return bots;
+  } catch (err) {
+    console.error('[consumo-ia] listarBots:', err.message);
+    return botsCache?.bots ?? [];
+  }
 }
 
 async function sumar(db, botId, desde, hasta) {

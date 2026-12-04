@@ -104,3 +104,13 @@ export function normalizarLinks(links) {
     .map((l) => ({ ...l, label: l.label || l.url.replace(/^https?:\/\//i, '').split('/')[0] }))
     .slice(0, 12);
 }
+
+// Qué cambió al editar un proyecto, para el historial. botId vacío y ausente
+// son lo mismo (los proyectos viejos no tienen el campo).
+const CAMPOS_PROYECTO = { nombre: 'nombre', empresa: 'empresa', descripcion: 'descripción', estado: 'estado', contactos: 'contactos', links: 'links', color: 'color', botId: 'bot' };
+export function cambiosProyecto(prev, update) {
+  const norm = (k, v) => (k === 'botId' && !v ? null : v ?? null);
+  return Object.keys(CAMPOS_PROYECTO)
+    .filter((k) => k in update && JSON.stringify(norm(k, update[k])) !== JSON.stringify(norm(k, prev[k])))
+    .map((k) => ({ campo: CAMPOS_PROYECTO[k], antes: typeof prev[k] === 'object' ? null : norm(k, prev[k]), despues: typeof update[k] === 'object' ? null : norm(k, update[k]) }));
+}
