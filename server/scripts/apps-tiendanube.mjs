@@ -51,7 +51,7 @@ Si no ve el botón: 1) que esté prendido y haya tocado "Guardar y publicar"; 2)
 Si contesta mal algo de envíos o cambios: completar "Información de tu tienda" y probarlo en el panel.
 Si no encuentra un producto: que esté visible y con stock, y sumarle etiquetas con las palabras que usan sus clientes.` },
   'apps-tiendanube-atencion': { title: 'Apps de Tiendanube: cómo atender y derivar', order: 30, content: `TechDI tiene cuatro apps propias para Tiendanube: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo y Comprar con IA. No son desarrollos a medida: tienen precio fijo.
-Estado: Avisos Checkout, Envíos Ordenados y Elegí tu Regalo están en aprobación de Tiendanube. Comprar con IA está en pruebas y todavía no se pidió su aprobación. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
+Estado: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo y Comprar con IA están en aprobación de Tiendanube. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
 Bienvenida: al registrarse en una app reciben un mensaje nuestro. Si contestan, ya tienen la app instalada: ayudar con esa app, sin venderla de nuevo.
 En las cuatro se elige la tipografía: por defecto usan la de la tienda.
 REGLAS PARA ESTAS APPS (valen por encima de las reglas generales):
