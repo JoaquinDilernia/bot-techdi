@@ -11,7 +11,7 @@ import { generateBotResponse } from '../src/services/claude.service.js';
 
 const AREA = {
   id: 'joaquin_di_lernia', name: 'Joaquín Di Lernia', active: true, order: 5,
-  description: 'TODO lo de las apps de TechDI para Tiendanube (Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Comprar con IA y Precios Programados): soporte, fallas, cobros, bajas, dudas antes de instalar o pedidos de mejoras, sea o no cliente. Tiene prioridad sobre las demás áreas cuando el tema es una de esas apps. No usar para otros servicios, ni para apps a medida.',
+  description: 'TODO lo de las apps de TechDI para Tiendanube (Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Comprar con IA, Precios Programados y Sumá al Pedido): soporte, fallas, cobros, bajas, dudas antes de instalar o pedidos de mejoras, sea o no cliente. Tiene prioridad sobre las demás áreas cuando el tema es una de esas apps. No usar para otros servicios, ni para apps a medida.',
 };
 
 const ITEMS = {
@@ -62,8 +62,19 @@ Si un producto no cambió: tocar "Ver detalle", ahí dice el motivo. No se cambi
 Si un cambio programado no se hizo: mirarlo en "Tus cambios". Si pasaron más de 2 horas de la hora elegida, no se aplica.
 Antes de desinstalar tiene que volver a los precios anteriores: después no tenemos permiso y una vuelta programada no se hace. Si se vence la suscripción, las vueltas se hacen igual, pero no los cambios nuevos.
 Si dice que quedó un precio mal: pedir la tienda, el producto y una captura, y derivar a Joaquín enseguida.` },
-  'apps-tiendanube-atencion': { title: 'Apps de Tiendanube: cómo atender y derivar', order: 30, content: `TechDI tiene cinco apps propias para Tiendanube: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Comprar con IA y Precios Programados. No son desarrollos a medida: tienen precio fijo.
-Estado: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Comprar con IA y Precios Programados están en aprobación de Tiendanube. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
+  'app-suma-al-pedido': { title: 'App de Tiendanube: Sumá al Pedido', order: 36, content: `App propia de TechDI para tiendas de Tiendanube. En el checkout, antes de pagar, ofrece un producto más y el cliente lo suma con un toque.
+- Precio: $9.990 por mes, por Mercado Pago. 14 días de prueba gratis desde que se instala.
+- Hasta 5 ofertas, en orden: se muestra una sola por vez, la primera que corresponda.
+- Cuándo se ofrece: siempre, si el pedido tiene ciertos productos o categorías, o desde un monto.
+- Con descuento por porcentaje o a precio normal. El descuento vale para una unidad. Si el producto tiene variantes, el cliente elige cuál.
+- Nunca viene sumado de antes: siempre lo toca el cliente, y lo puede quitar.
+- Se cambian textos, colores y tipografía, con vista previa. Las estadísticas muestran cuántas veces se vio y se sumó en 30 días; sumar no quiere decir que se pagó.
+- Aparece solo en el checkout: en la computadora, debajo de los productos del pedido; en el celular, después de los datos de contacto y antes de los medios de pago. No aparece en la página del producto ni en el carrito.
+Si no ve la oferta: 1) que esté prendida y haya tocado "Guardar y publicar"; 2) que el producto ofrecido tenga stock, esté visible y no esté ya en el pedido; 3) que el pedido cumpla lo elegido en cuándo se ofrece; 4) esperar un minuto y abrir el checkout en incógnito.
+Si el producto se fue solo: el pedido dejó de cumplir la condición del descuento. El cliente lo puede sumar a precio normal.
+Si hay un cupón cargado, en el paso de pago no se ofrece ni se quita: se saca desde el carrito.` },
+  'apps-tiendanube-atencion': { title: 'Apps de Tiendanube: cómo atender y derivar', order: 30, content: `TechDI tiene seis apps propias para Tiendanube: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Comprar con IA, Precios Programados y Sumá al Pedido. No son desarrollos a medida: tienen precio fijo.
+Estado: las seis están en aprobación de Tiendanube. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
 Bienvenida: al registrarse en una app reciben un mensaje nuestro. Si contestan, ya tienen la app instalada: ayudar con esa app, sin venderla de nuevo.
 En todas menos Precios Programados se elige la tipografía: por defecto usan la de la tienda. Precios Programados no muestra nada en la tienda.
 REGLAS PARA ESTAS APPS (valen por encima de las reglas generales):
@@ -73,7 +84,7 @@ REGLAS PARA ESTAS APPS (valen por encima de las reglas generales):
 - Si además preguntan por otro servicio de TechDI (bots, webs, sistemas), eso sigue el camino normal.
 Se usan desde el administrador de Tiendanube, sin otra contraseña. Al entrar por primera vez piden nombre, email y teléfono.
 Suscripción: se activa y se cancela desde la app, en "Suscripción". Al cancelar se sigue usando hasta que termina lo ya pagado. Si se desinstala, también se cancela. Si termina la prueba y no hay suscripción, la app deja de mostrarse en la tienda; la configuración queda guardada.
-Datos: no guardamos tarjetas; el pago lo maneja Mercado Pago. Avisos Checkout, Envíos Ordenados, Elegí tu Regalo y Precios Programados no guardan datos de los clientes de la tienda. Comprar con IA guarda 30 días las preguntas del chat, con emails, teléfonos y documentos tapados. Los detalles están en apps.techdi.com.ar/privacidad
+Datos: no guardamos tarjetas; el pago lo maneja Mercado Pago. Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Precios Programados y Sumá al Pedido no guardan datos de los clientes de la tienda. Comprar con IA guarda 30 días las preguntas del chat, con emails, teléfonos y documentos tapados. Los detalles están en apps.techdi.com.ar/privacidad
 Nunca pedir contraseñas ni datos de tarjeta. Ayuda escrita: apps.techdi.com.ar/ayuda` },
 };
 
@@ -103,6 +114,8 @@ if (process.argv.includes('--guardar')) {
     ['No veo el botón', [{ role: 'assistant', content: 'Hola Ana, soy el asistente de TechDI. Ya tenés Comprar con IA instalada en tu tienda, con 14 días de prueba gratis. Si tenés alguna duda para configurarla, escribime por acá y te ayudo. Si hace falta, te paso con Joaquín.' }]],
     ['Comprar con IA guarda los datos de mis clientes? necesito clave de chatgpt?', []],
     ['Con Precios Programados subí todo un 10% y me equivoqué, cómo vuelvo atrás? y cuánto sale?', []],
+    ['¿Qué hace Sumá al Pedido y cuánto sale? ¿Puedo ofrecer más de un producto?', []],
+    ['Instalé Sumá al Pedido y no me aparece la oferta en la página del producto', []],
     ['Hola, quiero un bot de whatsapp para mi restaurante La Parra. Me pasás con alguien?', []],
   ];
   const r = await Promise.all(casos.map(([t, h]) => generateBotResponse(t, h, ctx).catch((e) => `ERROR ${e.message}`)));
