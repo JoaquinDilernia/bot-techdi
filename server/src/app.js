@@ -8,6 +8,7 @@ import webhookRoutes from './routes/webhook.routes.js';
 import publicStatsRoutes from './routes/publicStats.routes.js';
 import staffRoutes from './routes/staff.routes.js';
 import devRoutes from './routes/dev.routes.js';
+import appsRoutes from './routes/apps.routes.js';
 import { computeResolvedByBotTotals } from './services/publicStats.service.js';
 import knowledgeRoutes from './routes/knowledge.routes.js';
 import conversationRoutes from './routes/conversation.routes.js';
@@ -75,6 +76,8 @@ app.use('/api/public-stats', cors(), publicStatsRoutes);
 app.use('/api/staff', express.json(), staffRoutes);
 // Aviso del workflow de GitHub (pedidos de desarrollo por WhatsApp), con secreto propio.
 app.use('/api/dev', express.json({ limit: '200kb' }), devRoutes);
+// Bienvenida a quien se registra en una app de Tiendanube: lo llama el servidor de esas apps, con secreto propio.
+app.use('/api/apps', express.json({ limit: '10kb' }), appsRoutes);
 
 app.use(cors({
   origin: (origin, cb) => {
