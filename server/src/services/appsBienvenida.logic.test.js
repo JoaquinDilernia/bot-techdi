@@ -12,6 +12,12 @@ test('arma el envío con el primer nombre y el teléfono de WhatsApp', () => {
   assert.doesNotMatch(textoDe(p.params), /\{\{/);
 });
 
+test('conoce las cuatro apps', () => {
+  for (const [app, nombre] of [['avisos', 'Avisos Checkout'], ['envios', 'Envíos Ordenados'], ['regalo', 'Elegí tu Regalo'], ['comprar', 'Comprar con IA']]) {
+    assert.equal(revisarPedido({ ...bien, app }, toWaContactId).params[1], nombre);
+  }
+});
+
 test('rechaza lo que no sirve', () => {
   for (const x of [null, {}, { ...bien, app: 'otra' }, { ...bien, app: 'toString' }, { ...bien, tienda: '../x' }, { ...bien, telefono: '123' }, { ...bien, telefono: '' }, { ...bien, nombre: ' ' }]) {
     assert.equal(revisarPedido(x, toWaContactId), null);

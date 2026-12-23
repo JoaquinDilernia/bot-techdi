@@ -1,5 +1,6 @@
 // Carga en el bot la info de las apps de Tiendanube y el área personal de Joaquín.
 // node scripts/apps-tiendanube.mjs           → prueba respuestas sin guardar nada ni escribirle a nadie
+// node scripts/apps-tiendanube.mjs --nuevo   → igual, pero con lo que dice este archivo en vez de lo guardado
 // node scripts/apps-tiendanube.mjs --guardar → crea o actualiza (se puede repetir)
 import 'dotenv/config';
 import admin from 'firebase-admin';
@@ -10,7 +11,7 @@ import { generateBotResponse } from '../src/services/claude.service.js';
 
 const AREA = {
   id: 'joaquin_di_lernia', name: 'Joaquín Di Lernia', active: true, order: 5,
-  description: 'TODO lo de las apps de TechDI para Tiendanube (Avisos Checkout, Envíos Ordenados y Elegí tu Regalo): soporte, fallas, cobros, bajas, dudas antes de instalar o pedidos de mejoras, sea o no cliente. Tiene prioridad sobre las demás áreas cuando el tema es una de esas apps. No usar para otros servicios, ni para apps a medida.',
+  description: 'TODO lo de las apps de TechDI para Tiendanube (Avisos Checkout, Envíos Ordenados, Elegí tu Regalo y Comprar con IA): soporte, fallas, cobros, bajas, dudas antes de instalar o pedidos de mejoras, sea o no cliente. Tiene prioridad sobre las demás áreas cuando el tema es una de esas apps. No usar para otros servicios, ni para apps a medida.',
 };
 
 const ITEMS = {
@@ -37,18 +38,30 @@ Un grupo sin "Más rápido": se muestra solo si todas las opciones del grupo inf
 - El regalo entra al carrito con su precio y se descuenta entero. Si la compra baja del monto, se va solo.
 - Para llegar al monto suman los productos, antes de cupones y sin el envío. Los regalos no suman.
 Si no ve el regalo: 1) que esté prendida y haya tocado "Guardar y publicar"; 2) que la compra llegue al monto y el producto tenga stock; 3) esperar un minuto y abrir la tienda en incógnito.` },
-  'apps-tiendanube-atencion': { title: 'Apps de Tiendanube: cómo atender y derivar', order: 30, content: `TechDI tiene tres apps propias para Tiendanube: Avisos Checkout, Envíos Ordenados y Elegí tu Regalo. No son desarrollos a medida: tienen precio fijo.
-Estado: Avisos Checkout y Envíos Ordenados están en aprobación de Tiendanube; Elegí tu Regalo está en pruebas. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
+  'app-comprar-con-ia': { title: 'App de Tiendanube: Comprar con IA', order: 34, content: `App propia de TechDI para tiendas de Tiendanube. Suma un botón a la tienda que abre un chat al costado: el cliente cuenta qué busca, la IA le muestra productos con foto y precio, y los agrega al carrito desde ahí.
+- Precio: $24.990 por mes, por Mercado Pago. 14 días de prueba gratis desde que se instala.
+- Incluye 500 charlas por mes, y 100 en total durante la prueba. Una charla dura hasta 24 horas o 20 mensajes. Cuando se terminan, el botón se esconde hasta el mes siguiente. No se pueden comprar charlas extra.
+- La IA ya está incluida: la tienda no necesita cuenta ni clave de ningún servicio de IA.
+- Se cambian el botón, los textos, los colores, la tipografía y la pantalla de inicio, con banner, preguntas sugeridas y productos destacados. El panel tiene el chat real para probarlo antes de publicar, sin gastar charlas.
+- Sobre envíos, cambios y pagos contesta solo lo que la tienda escribió en "Información de tu tienda". Si no sabe, puede mandar al WhatsApp o email de la tienda.
+- Precios, fotos y stock salen de la tienda, no de la IA. No ofrece descuentos. Es una IA y se puede equivocar: el chat lo avisa.
+- Estadísticas: charlas, productos agregados, lo que buscaron y no encontraron, y las últimas preguntas.
+- No atiende WhatsApp ni Instagram, no cobra y no consulta pedidos: es un chat dentro de la tienda para elegir productos. Un bot de WhatsApp es otro servicio de TechDI.
+Si no ve el botón: 1) que esté prendido y haya tocado "Guardar y publicar"; 2) esperar un minuto, abrir la tienda en incógnito y mover el mouse o tocar la pantalla; 3) mirar en "Estadísticas" si quedan charlas. En el checkout no aparece.
+Si contesta mal algo de envíos o cambios: completar "Información de tu tienda" y probarlo en el panel.
+Si no encuentra un producto: que esté visible y con stock, y sumarle etiquetas con las palabras que usan sus clientes.` },
+  'apps-tiendanube-atencion': { title: 'Apps de Tiendanube: cómo atender y derivar', order: 30, content: `TechDI tiene cuatro apps propias para Tiendanube: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo y Comprar con IA. No son desarrollos a medida: tienen precio fijo.
+Estado: Avisos Checkout, Envíos Ordenados y Elegí tu Regalo están en aprobación de Tiendanube. Comprar con IA está en pruebas y todavía no se pidió su aprobación. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
 Bienvenida: al registrarse en una app reciben un mensaje nuestro. Si contestan, ya tienen la app instalada: ayudar con esa app, sin venderla de nuevo.
-En las tres se elige la tipografía: por defecto usan la de la tienda.
+En las cuatro se elige la tipografía: por defecto usan la de la tienda.
 REGLAS PARA ESTAS APPS (valen por encima de las reglas generales):
 - El precio SÍ se dice: es el que figura en la ficha de cada app. No ofrecer demo ni hacer el relevamiento de clientes nuevos.
 - Primero intentar resolver con esta información. Si es una falla, pedir el nombre o la dirección de la tienda y una captura.
 - Si no se resuelve, si hay un problema de cobro, si piden una persona o un cambio en la app: derivar SIEMPRE a Joaquín con [ESCALAR_JOAQUIN_DI_LERNIA]. Nunca con [ESCALAR_LEADS] ni [ESCALAR_SOPORTE], y no crear ticket.
 - Si además preguntan por otro servicio de TechDI (bots, webs, sistemas), eso sigue el camino normal.
 Se usan desde el administrador de Tiendanube, sin otra contraseña. Al entrar por primera vez piden nombre, email y teléfono.
-Suscripción: se activa y se cancela desde la app, en "Suscripción". Al cancelar se sigue usando hasta que termina lo ya pagado. Si se desinstala, también se cancela. Si termina la prueba y no hay suscripción, la app deja de mostrarse en el checkout; la configuración queda guardada.
-Datos: no guardamos datos de los clientes de la tienda ni de tarjetas; el pago lo maneja Mercado Pago.
+Suscripción: se activa y se cancela desde la app, en "Suscripción". Al cancelar se sigue usando hasta que termina lo ya pagado. Si se desinstala, también se cancela. Si termina la prueba y no hay suscripción, la app deja de mostrarse en la tienda; la configuración queda guardada.
+Datos: no guardamos tarjetas; el pago lo maneja Mercado Pago. Avisos Checkout, Envíos Ordenados y Elegí tu Regalo no guardan datos de los clientes de la tienda. Comprar con IA guarda 30 días las preguntas del chat, con emails, teléfonos y documentos tapados. Los detalles están en apps.techdi.com.ar/privacidad
 Nunca pedir contraseñas ni datos de tarjeta. Ayuda escrita: apps.techdi.com.ar/ayuda` },
 };
 
@@ -64,9 +77,9 @@ if (process.argv.includes('--guardar')) {
   console.log('Guardado');
 } else {
   const [kb, areas, cfg] = await Promise.all([getKnowledgeBasePrompt(), getActiveAreas(), db.collection('bot-techdi_config').doc('bot_config').get()]);
-  const guardada = areas.some((a) => a.id === AREA.id);
-  const knowledgeBase = guardada ? kb : [kb, ...Object.values(ITEMS).map((i) => `### ${i.title}\n${i.content}`)].join('\n\n');
-  const ctx = { knowledgeBase, areas: guardada ? areas : [...areas, AREA], botConfig: cfg.data() ?? {}, availableLabels: ['Consulta', 'Reclamo', 'Cliente nuevo'] };
+  const guardada = !process.argv.includes('--nuevo') && areas.some((a) => a.id === AREA.id);
+  const knowledgeBase = guardada ? kb : [kb, ...(process.argv.includes('--nuevo') ? ['Lo que sigue reemplaza cualquier dato anterior sobre las apps de Tiendanube.'] : []), ...Object.values(ITEMS).map((i) => `### ${i.title}\n${i.content}`)].join('\n\n');
+  const ctx = { knowledgeBase, areas: guardada ? areas : [...areas.filter((a) => a.id !== AREA.id), AREA], botConfig: cfg.data() ?? {}, availableLabels: ['Consulta', 'Reclamo', 'Cliente nuevo'] };
   console.log(guardada ? 'Probando lo guardado' : 'Probando sin guardar');
   const casos = [
     ['¿Cuánto sale la app de envíos ordenados para tiendanube?', []],
@@ -74,6 +87,9 @@ if (process.argv.includes('--guardar')) {
     ['Ya hice todo eso y sigue sin aparecer. Mi tienda es ropaluna.com', [{ role: 'user', content: 'Instalé Avisos Checkout y no veo el aviso' }, { role: 'assistant', content: 'Fijate que esté prendido, que hayas tocado "Publicar cambios", probá en incógnito y revisá "Cuándo se muestra".' }]],
     ['Me cobraron dos veces la app Envíos Ordenados, quiero hablar con alguien', []],
     ['Hola, no me aparece el regalo en el carrito', [{ role: 'assistant', content: 'Hola Ana, soy el asistente de TechDI. Ya tenés Elegí tu Regalo instalada en tu tienda, con 14 días de prueba gratis. Si tenés alguna duda para configurarla, escribime por acá y te ayudo. Si hace falta, te paso con Joaquín.' }]],
+    ['¿Qué hace Comprar con IA, cuánto sale y ya la puedo instalar?', []],
+    ['No veo el botón', [{ role: 'assistant', content: 'Hola Ana, soy el asistente de TechDI. Ya tenés Comprar con IA instalada en tu tienda, con 14 días de prueba gratis. Si tenés alguna duda para configurarla, escribime por acá y te ayudo. Si hace falta, te paso con Joaquín.' }]],
+    ['Comprar con IA guarda los datos de mis clientes? necesito clave de chatgpt?', []],
     ['Hola, quiero un bot de whatsapp para mi restaurante La Parra. Me pasás con alguien?', []],
   ];
   const r = await Promise.all(casos.map(([t, h]) => generateBotResponse(t, h, ctx).catch((e) => `ERROR ${e.message}`)));

@@ -4,7 +4,7 @@ export const PLANTILLA = {
   params: ['nombre', 'app'], examples: ['Ana', 'Envíos Ordenados'],
   bodyText: 'Hola {{1}}, soy el asistente de TechDI. Ya tenés {{2}} instalada en tu tienda, con 14 días de prueba gratis. Si tenés alguna duda para configurarla, escribime por acá y te ayudo. Si hace falta, te paso con Joaquín.',
 };
-export const APPS = { avisos: 'Avisos Checkout', envios: 'Envíos Ordenados', regalo: 'Elegí tu Regalo' };
+export const APPS = { avisos: 'Avisos Checkout', envios: 'Envíos Ordenados', regalo: 'Elegí tu Regalo', comprar: 'Comprar con IA' };
 
 export const textoDe = (params) => PLANTILLA.bodyText.replace(/\{\{(\d)\}\}/g, (_, n) => params[n - 1]);
 
