@@ -63,7 +63,7 @@ Si un cambio programado no se hizo: mirarlo en "Tus cambios". Si pasaron más de
 Antes de desinstalar tiene que volver a los precios anteriores: después no tenemos permiso y una vuelta programada no se hace. Si se vence la suscripción, las vueltas se hacen igual, pero no los cambios nuevos.
 Si dice que quedó un precio mal: pedir la tienda, el producto y una captura, y derivar a Joaquín enseguida.` },
   'apps-tiendanube-atencion': { title: 'Apps de Tiendanube: cómo atender y derivar', order: 30, content: `TechDI tiene cinco apps propias para Tiendanube: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Comprar con IA y Precios Programados. No son desarrollos a medida: tienen precio fijo.
-Estado: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo y Comprar con IA están en aprobación de Tiendanube. Precios Programados está en pruebas y todavía no se pidió su aprobación. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
+Estado: Avisos Checkout, Envíos Ordenados, Elegí tu Regalo, Comprar con IA y Precios Programados están en aprobación de Tiendanube. Ninguna se puede instalar todavía desde la tienda de aplicaciones. Si alguien la quiere instalar, contárselo y ofrecer que Joaquín le avise. No prometer una fecha.
 Bienvenida: al registrarse en una app reciben un mensaje nuestro. Si contestan, ya tienen la app instalada: ayudar con esa app, sin venderla de nuevo.
 En todas menos Precios Programados se elige la tipografía: por defecto usan la de la tienda. Precios Programados no muestra nada en la tienda.
 REGLAS PARA ESTAS APPS (valen por encima de las reglas generales):
